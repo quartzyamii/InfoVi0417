@@ -1,0 +1,583 @@
+:root {
+  --bg: #f7f4eb;
+  --surface: #121212;
+  --border: #2a2a2a;
+  --text: #e8eef7;
+  --muted: #8fa3b8;
+  --accent: #6ee7b7;
+  --accent-dim: #34d399;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+}
+
+.tsne-page {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* flex에서 가로 100%가 캔버스 부모 너비 0으로 쪼그라드는 것 방지 */
+.tsne-page > .zone-viz,
+.tsne-page > .canvas-wrap--tall,
+.tsne-page > .viz-heading {
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+}
+
+.load-error {
+  margin: 0 0 1rem;
+  color: #f87171;
+  font-size: 0.9rem;
+  text-align: center;
+  max-width: 36rem;
+}
+
+.hero {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 1rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.grid.charts {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 2rem;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.chart-card h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.canvas-wrap {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+}
+
+.chart-card canvas {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+}
+
+.zone-viz {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.viz-heading {
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 2;
+  pointer-events: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(230, 238, 247, 0.72);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.center-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  margin: 0;
+  padding: 0 14px;
+  max-width: min(90vw, 980px);
+  text-align: center;
+  pointer-events: none;
+  font-family: 'Intel One Mono', 'IntelOne Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: clamp(1rem, 2.1vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.8px rgba(116, 116, 116, 0.48);
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.28);
+}
+
+/* 존 2D: 캔버스 논리 높이 고정 */
+.canvas-wrap--zones {
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+#chartZones {
+  position: relative;
+  z-index: 1;
+  cursor: default;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* t-SNE: 캔버스 논리 높이(420) 고정 */
+.canvas-wrap--tall {
+  height: 420px;
+  max-height: 420px;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+#chartTsne {
+  cursor: default;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.tsne-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.tsne-modal.is-open {
+  display: flex;
+}
+
+.tsne-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 10, 18, 0.72);
+  cursor: pointer;
+}
+
+/* 높이 고정: 내용 길이로 세로로 늘어나지 않음 — 스크롤은 본문만 */
+.tsne-modal-dialog {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  height: min(68vh, 460px);
+  max-height: min(68vh, 460px);
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 0.88rem;
+  contain: layout style;
+}
+
+.tsne-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.tsne-modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tsne-modal-close {
+  margin: 0;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.tsne-modal-close:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tsne-modal-body.tsne-detail-inner {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.tsne-detail-inner {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tsne-detail-placeholder {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.tsne-modal-body .tsne-detail {
+  min-height: 0;
+}
+
+.tsne-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tsne-detail-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.tsne-detail-no {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.tsne-detail dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.4rem 0.65rem;
+  align-items: start;
+}
+
+.tsne-detail dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.tsne-detail dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.cards-section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
+}
+
+.cards-section > h2 {
+  font-size: 1.15rem;
+  margin: 0 0 1rem;
+}
+
+.pokemon-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.poke-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.poke-card header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.poke-card .no {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.poke-card .name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(110, 231, 183, 0.12);
+  color: var(--accent-dim);
+  border: 1px solid rgba(110, 231, 183, 0.25);
+}
+
+.tag.type {
+  font-weight: 600;
+}
+
+.meta-row {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.meta-row strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+
+/* Final fullscreen override */
+main.tsne-page > section.zone-viz {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 100% !important;
+  flex: 1 1 auto !important;
+}
+main.tsne-page > section.zone-viz > .canvas-wrap.canvas-wrap--zones {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+}
+main.tsne-page > section.zone-viz > .canvas-wrap.canvas-wrap--zones > #chartZones {
+  width: 100% !important;
+  height: 100vh !important;
+  display: block !important;
+}
+
+
+/* No page scroll guarantee */
+html, body, main.tsne-page {
+  overflow: hidden !important;
+}
+
+/* 도감 플로팅 패널 (맵 위, 포켓몬 옆) — 상단 3열 + 하단 좋아하는 것 */
+.pokedex-floating {
+  --poke-accent: #7354a6;
+  position: fixed;
+  z-index: 950;
+  width: min(300px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid rgba(40, 52, 68, 0.18);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 20, 28, 0.12);
+  color: #243244;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+}
+
+.pokedex-floating[hidden] {
+  display: none !important;
+}
+
+.pokedex-floating-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: rgba(36, 50, 68, 0.45);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  z-index: 1;
+}
+
+.pokedex-floating-close:hover {
+  color: #243244;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.pokedex-floating-inner {
+  padding: 0.65rem 2.1rem 0.9rem 0.9rem;
+  overflow: visible;
+}
+
+.pokedex-floating-head {
+  margin: 0;
+  padding: 0 0 0.5rem;
+  border-bottom: 3px solid var(--poke-accent);
+}
+
+.pokedex-floating-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #243244;
+}
+
+.pokedex-floating-no {
+  font-weight: 500;
+  font-size: 0.78rem;
+  color: rgba(36, 50, 68, 0.5);
+  margin-left: 0.2rem;
+}
+
+.pokedex-floating-body {
+  padding: 0.65rem 0 0;
+}
+
+.pokedex-floating-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem 0.65rem;
+  align-items: start;
+}
+
+.pokedex-floating-cell {
+  min-width: 0;
+  text-align: left;
+}
+
+.pokedex-floating-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--poke-accent);
+  margin: 0 0 0.2rem;
+}
+
+.pokedex-floating-line {
+  height: 1px;
+  background: var(--poke-accent);
+  margin: 0 0 0.35rem;
+  opacity: 0.95;
+}
+
+.pokedex-floating-line--full {
+  width: 100%;
+}
+
+.pokedex-floating-value {
+  font-size: 0.8rem;
+  color: #243244;
+  line-height: 1.4;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.pokedex-floating-likes {
+  margin-top: 0.75rem;
+  text-align: left;
+}
+
+.pokedex-floating-likes .pokedex-floating-label {
+  margin-bottom: 0.2rem;
+}
+
+@media (max-width: 420px) {
+  .pokedex-floating-grid {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>포코피아 도감 — 통합 서식지 맵</title>
+    <link rel="stylesheet" href="style.css?v=7" />
+  </head>
+  <body>
+    <main class="tsne-page">
+      <p id="loadError" class="load-error" hidden role="alert"></p>
+      <section class="zone-viz" aria-label="통합 서식지 맵">
+        <h2 class="viz-heading">통합 서식지 맵</h2>
+        <p class="center-guide" aria-hidden="true">서식지 속 숨어있는 포켓몬과 친구를 찾아보세요!</p>
+        <div class="canvas-wrap canvas-wrap--zones">
+          <canvas id="chartZones" width="800" height="380"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <div
+      id="pokedexFloating"
+      class="pokedex-floating"
+      hidden
+      role="region"
+      aria-label="도감 요약"
+      aria-hidden="true"
+    >
+      <button
+        type="button"
+        class="pokedex-floating-close"
+        data-pokedex-close
+        aria-label="닫기"
+      >
+        &times;
+      </button>
+      <div id="pokedexFloatingInner" class="pokedex-floating-inner"></div>
+    </div>
+
+    <div
+      id="tsneModal"
+      class="tsne-modal"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tsneModalTitle"
+    >
+      <div class="tsne-modal-backdrop" data-tsne-close tabindex="-1"></div>
+      <div class="tsne-modal-dialog">
+        <div class="tsne-modal-header">
+          <h3 id="tsneModalTitle" class="tsne-modal-title">도감 상세</h3>
+          <button type="button" class="tsne-modal-close" data-tsne-close aria-label="닫기">&times;</button>
+        </div>
+        <div id="tsneDetailInner" class="tsne-detail-inner tsne-modal-body"></div>
+      </div>
+    </div>
+
+    <script src="tsne.js?v=5" defer></script>
+    <script src="app.js?v=9" defer></script>
+  </body>
+</html>

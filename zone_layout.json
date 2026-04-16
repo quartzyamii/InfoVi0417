@@ -1,0 +1,189 @@
+{
+  "coordinate_space": {
+    "width": 1000,
+    "height": 1000,
+    "unit": "layout_px",
+    "note": "Shared layout space; scale to canvas when drawing."
+  },
+  "jitter": {
+    "max_radius": 42,
+    "method": "uniform_disk_from_hash(name+no)"
+  },
+  "zones": [
+    {
+      "id": "nature_green",
+      "name": "Nature & green",
+      "center": {
+        "x": 410,
+        "y": 460
+      }
+    },
+    {
+      "id": "water",
+      "name": "Water & waterfront",
+      "center": {
+        "x": 720,
+        "y": 440
+      }
+    },
+    {
+      "id": "urban_waste",
+      "name": "Urban & waste",
+      "center": {
+        "x": 540,
+        "y": 640
+      }
+    },
+    {
+      "id": "shrine",
+      "name": "Shrine & ritual",
+      "center": {
+        "x": 240,
+        "y": 560
+      }
+    },
+    {
+      "id": "leisure",
+      "name": "Leisure, sky & cozy indoor",
+      "center": {
+        "x": 590,
+        "y": 270
+      }
+    }
+  ],
+  "pokemon": [
+    {
+      "no": "No.185",
+      "name": "나몰빼미",
+      "zone_ids": [
+        "nature_green"
+      ],
+      "position": {
+        "x": 400,
+        "y": 497
+      }
+    },
+    {
+      "no": "No.001",
+      "name": "이상해씨",
+      "zone_ids": [
+        "nature_green"
+      ],
+      "position": {
+        "x": 410,
+        "y": 485
+      }
+    },
+    {
+      "no": "No.004",
+      "name": "파이리",
+      "zone_ids": [
+        "nature_green"
+      ],
+      "position": {
+        "x": 441,
+        "y": 436
+      }
+    },
+    {
+      "no": "No.038",
+      "name": "또가스",
+      "zone_ids": [
+        "urban_waste"
+      ],
+      "position": {
+        "x": 545,
+        "y": 624
+      }
+    },
+    {
+      "no": "No.013",
+      "name": "뚜벅초",
+      "zone_ids": [
+        "nature_green"
+      ],
+      "position": {
+        "x": 421,
+        "y": 436
+      }
+    },
+    {
+      "no": "No.047",
+      "name": "메타몽",
+      "zone_ids": [],
+      "position": {
+        "x": 465,
+        "y": 497
+      },
+      "note": "No habitat in data; neutral layout centroid"
+    },
+    {
+      "no": "No.045",
+      "name": "잉어킹",
+      "zone_ids": [
+        "water"
+      ],
+      "position": {
+        "x": 681,
+        "y": 450
+      }
+    },
+    {
+      "no": "No.061",
+      "name": "흔들풍손",
+      "zone_ids": [
+        "leisure"
+      ],
+      "position": {
+        "x": 615,
+        "y": 238
+      }
+    },
+    {
+      "no": "No.057",
+      "name": "세꿀버리",
+      "zone_ids": [
+        "nature_green"
+      ],
+      "position": {
+        "x": 369,
+        "y": 467
+      }
+    },
+    {
+      "no": "No.068",
+      "name": "불커미",
+      "zone_ids": [
+        "shrine"
+      ],
+      "position": {
+        "x": 253,
+        "y": 542
+      }
+    },
+    {
+      "no": "No.078",
+      "name": "피츄",
+      "zone_ids": [
+        "leisure"
+      ],
+      "position": {
+        "x": 610,
+        "y": 271
+      }
+    },
+    {
+      "no": "No.115",
+      "name": "마릴",
+      "zone_ids": [
+        "nature_green",
+        "water"
+      ],
+      "position": {
+        "x": 532,
+        "y": 425
+      },
+      "note": "Anchor = mean of zone centers, then jitter"
+    }
+  ]
+}
