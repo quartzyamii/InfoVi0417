@@ -13,7 +13,7 @@
   /**
    * 도감 패널 위치(이름별). 지정된 포켓몬만 고정, 나머지는 자동(관계 클러스터 기준).
    * mode: right 스프라이트 오른쪽 | above 위 | below 아래 | belowLeft 왼쪽·아래
-   * extraUp: above는 더 위로, belowLeft는 기준에서 위로(px). extraDown: 아래로(px).
+   * extraUp/extraDown: mode별 기준 위치에서 위/아래로 미세 조정(px).
    */
   var POKEDEX_PANEL_ANCHOR_BY_NAME = {
     또가스: { mode: 'right' },
@@ -28,6 +28,7 @@
     잉어킹: { mode: 'below', extraDown: 10 },
     피츄: { mode: 'belowLeft', extraDown: 32 },
     메타몽: { mode: 'belowLeft', extraUp: 32},
+    세꿀버리: { mode: 'right', extraDown: 102 },
   };
   var tsneSolutionCache = { key: '', solution: null };
   var tsneSpriteCache = {};
@@ -318,6 +319,14 @@
         cursorX: -1,
         cursorY: -1,
         opacities: [],
+        relationAlpha: [],
+        relationPull: [],
+        relationTargetAlpha: [],
+        relationTargetPull: [],
+        relationRafId: 0,
+        relationLastTs: 0,
+        relationAnchorIndex: -1,
+        relationAnchorPoint: null,
         rafId: 0,
         lastTs: 0,
         screenPoints: [],
@@ -331,7 +340,96 @@
       st.opacities = new Array(count);
       for (var i = 0; i < count; i++) st.opacities[i] = 0;
     }
+    if (!st.relationAlpha || st.relationAlpha.length !== count) {
+      st.relationAlpha = new Array(count);
+      st.relationPull = new Array(count);
+      st.relationTargetAlpha = new Array(count);
+      st.relationTargetPull = new Array(count);
+      for (var j = 0; j < count; j++) {
+        st.relationAlpha[j] = 0;
+        st.relationPull[j] = 0;
+        st.relationTargetAlpha[j] = 0;
+        st.relationTargetPull[j] = 0;
+      }
+    }
     return st;
+  }
+
+  function normalizeIntimacyValue(v) {
+    var n = parseFloat(v);
+    if (isNaN(n)) return 0.62;
+    if (n <= 1.2) n = n * 100;
+    if (n < 0) n = 0;
+    if (n > 100) n = 100;
+    return n / 100;
+  }
+
+  function setRelationshipHoverTargets(canvas, layout, hoverIndex) {
+    var st = ensureZoneInteractionState(canvas, layout);
+    var count = layout && layout.pokemon ? layout.pokemon.length : 0;
+    for (var i = 0; i < count; i++) {
+      st.relationTargetAlpha[i] = 0;
+      st.relationTargetPull[i] = 0;
+    }
+    if (hoverIndex >= 0 && hoverIndex < count) {
+      st.relationTargetAlpha[hoverIndex] = 1;
+      st.relationTargetPull[hoverIndex] = 0;
+      st.relationAnchorIndex = hoverIndex;
+      var relMap = buildRelationshipIndexMap(layout.pokemon, cachedRelationships);
+      var rels = dedupeRelationsByIndex(relMap[hoverIndex] || []);
+      for (i = 0; i < rels.length; i++) {
+        var ri = rels[i].index;
+        if (ri < 0 || ri >= count) continue;
+        var t = normalizeIntimacyValue(rels[i].intimacy);
+        st.relationTargetAlpha[ri] = Math.max(st.relationTargetAlpha[ri], 0.38 + t * 0.62);
+        st.relationTargetPull[ri] = Math.max(st.relationTargetPull[ri], 0.12 + t * 0.36);
+      }
+    }
+    animateRelationshipHover(canvas, layout);
+  }
+
+  function animateRelationshipHover(canvas, layout) {
+    var st = ensureZoneInteractionState(canvas, layout);
+    if (st.relationRafId) return;
+    st.relationLastTs = 0;
+    st.relationRafId = window.requestAnimationFrame(function step(ts) {
+      if (!canvas.isConnected) {
+        st.relationRafId = 0;
+        return;
+      }
+      var dt = st.relationLastTs ? Math.min(64, ts - st.relationLastTs) : 16;
+      st.relationLastTs = ts;
+      var t = Math.min(1, dt / 240);
+      var changed = false;
+      var active = false;
+      var count = st.relationAlpha.length;
+      for (var i = 0; i < count; i++) {
+        var a = st.relationAlpha[i];
+        var ta = st.relationTargetAlpha[i] || 0;
+        var na = a + (ta - a) * t;
+        if (Math.abs(ta - na) < 0.01) na = ta;
+        if (Math.abs(na - a) > 0.001) changed = true;
+        st.relationAlpha[i] = na;
+
+        var p = st.relationPull[i];
+        var tp = st.relationTargetPull[i] || 0;
+        var np = p + (tp - p) * t;
+        if (Math.abs(tp - np) < 0.01) np = tp;
+        if (Math.abs(np - p) > 0.001) changed = true;
+        st.relationPull[i] = np;
+        if (na > 0.001 || np > 0.001 || ta > 0.001 || tp > 0.001) active = true;
+      }
+      if (!active) {
+        st.relationAnchorIndex = -1;
+        st.relationAnchorPoint = null;
+      }
+      drawZoneLayout(canvas, layout);
+      if (changed || active) {
+        st.relationRafId = window.requestAnimationFrame(step);
+      } else {
+        st.relationRafId = 0;
+      }
+    });
   }
 
   function getHoveredPokemonIndex(canvas, layout, clientX, clientY) {
@@ -1070,6 +1168,7 @@
       var pokemonChanged = hoverPokemonIndex !== st.hoverPokemonIndex;
       st.hoverPokemonIndex = hoverPokemonIndex;
       if (hoverPokemonIndex < 0) st.soloDialogueHoverName = '';
+      if (pokemonChanged) setRelationshipHoverTargets(canvas, layout, hoverPokemonIndex);
       if (!pokemonChanged && st.cursorX >= 0) {
         drawZoneLayout(canvas, layout);
         syncPokedexFloatingHover(canvas, hoverPokemonIndex);
@@ -1088,6 +1187,7 @@
       st.cursorX = -1;
       st.cursorY = -1;
       st.soloDialogueHoverName = '';
+      setRelationshipHoverTargets(canvas, layout, -1);
       drawZoneLayout(canvas, layout);
       syncPokedexFloatingHover(canvas, -1);
     });
@@ -1170,6 +1270,32 @@
       minY: safePad,
       maxY: h - safePad,
     });
+    if (hoverPokemonIndex >= 0 && screenPoints[hoverPokemonIndex]) {
+      st.relationAnchorPoint = { x: screenPoints[hoverPokemonIndex].x, y: screenPoints[hoverPokemonIndex].y };
+      st.relationAnchorIndex = hoverPokemonIndex;
+    }
+    var animatedPoints = screenPoints.slice();
+    var anchor = null;
+    if (hoverPokemonIndex >= 0 && screenPoints[hoverPokemonIndex]) {
+      anchor = screenPoints[hoverPokemonIndex];
+    } else if (st.relationAnchorIndex >= 0 && screenPoints[st.relationAnchorIndex]) {
+      anchor = screenPoints[st.relationAnchorIndex];
+    } else if (st.relationAnchorPoint) {
+      anchor = st.relationAnchorPoint;
+    }
+    if (anchor) {
+      for (pi = 0; pi < animatedPoints.length; pi++) {
+        var bp = screenPoints[pi];
+        if (!bp) continue;
+        if (hoverPokemonIndex >= 0 && pi === hoverPokemonIndex) continue;
+        var pull = st.relationPull[pi] || 0;
+        if (pull <= 0.001) continue;
+        animatedPoints[pi] = {
+          x: bp.x + (anchor.x - bp.x) * pull,
+          y: bp.y + (anchor.y - bp.y) * pull,
+        };
+      }
+    }
     var accentColor = '#be185d';
     if (hoverPokemonIndex >= 0 && hoverPokemonIndex < mergedPokemon.length) {
       var ht = (mergedPokemon[hoverPokemonIndex].types || [])[0];
@@ -1178,17 +1304,22 @@
     var occupiedRects = [];
     var nameLabels = [];
     // Draw relationship colors first so pokemon sprites stay clearly visible on top.
-    drawRelationshipOverlay(ctx, screenPoints, hoverPokemonIndex, relations, accentColor, occupiedRects, mergedPokemon);
+    var relOverlayIndex = hoverPokemonIndex >= 0 ? hoverPokemonIndex : st.relationAnchorIndex;
+    drawRelationshipOverlay(ctx, animatedPoints, relOverlayIndex, relations, accentColor, occupiedRects, mergedPokemon);
     for (pi = 0; pi < mergedPokemon.length; pi++) {
       var pok = mergedPokemon[pi];
       var pos = pok.position;
       if (!pos || pos.x == null || pos.y == null) continue;
       var alpha = st.opacities[pi] || 0;
-      var q = screenPoints[pi] || toScreen(pos.x, pos.y);
+      var q = animatedPoints[pi] || toScreen(pos.x, pos.y);
       var isRelated = hoverPokemonIndex >= 0 && (pi === hoverPokemonIndex || relatedMap[pi]);
       var renderAlpha = 0;
       if (hoverPokemonIndex >= 0) {
-        renderAlpha = isRelated ? 1 : 0;
+        if (pi === hoverPokemonIndex) {
+          renderAlpha = 1;
+        } else {
+          renderAlpha = st.relationAlpha[pi] || 0;
+        }
       } else if (st.cursorX >= 0 && st.cursorY >= 0) {
         var pdx = q.x - st.cursorX;
         var pdy = q.y - st.cursorY;
@@ -1196,6 +1327,8 @@
         var near = 1 - pd / 260;
         if (near < 0) near = 0;
         renderAlpha = near * near;
+      } else {
+        renderAlpha = st.relationAlpha[pi] || 0;
       }
       var types = pok.types || [];
       var fill = TYPE_COLORS[types[0]] || '#94a3b8';
@@ -1248,14 +1381,14 @@
           if (!line) continue;
           if (seenLines[line]) continue;
           seenLines[line] = true;
-          var rp = screenPoints[rel.index];
+      var rp = animatedPoints[rel.index];
           if (!rp) continue;
           drawDialogueBubble(ctx, rp.x, rp.y, line, occupiedRects);
           drewSceneDialogue = true;
         }
       }
       if (!drewSceneDialogue && soloMap[mainName] && soloMap[mainName].length) {
-        var hpSolo = screenPoints[hoverPokemonIndex];
+        var hpSolo = animatedPoints[hoverPokemonIndex];
         if (hpSolo) {
           if (st.soloDialogueHoverName !== mainName) {
             st.soloDialogueHoverName = mainName;
@@ -1274,7 +1407,7 @@
       ctx.textBaseline = 'top';
       ctx.fillText(nameLabels[pi].text, nameLabels[pi].x, nameLabels[pi].y);
     }
-    st.screenPoints = screenPoints;
+    st.screenPoints = animatedPoints;
     canvas._tsneLastDraw = {
       pokemon: mergedPokemon,
       Y: mergedPokemon.map(function (p) {
@@ -1286,7 +1419,7 @@
     canvas._tsne = {
       pokemon: mergedPokemon,
       Y: canvas._tsneLastDraw.Y,
-      screenPoints: screenPoints,
+      screenPoints: animatedPoints,
       t: {
         minx: minx,
         maxx: maxx,
@@ -2071,7 +2204,7 @@
     var mode = spec.mode;
     if (mode === 'right') {
       left = cx + spr + gap;
-      top = cy - ph / 2;
+      top = cy - ph / 2 + extraDown - extraUp;
     } else if (mode === 'above') {
       left = cx - pw / 2;
       top = cy - spr - gap - ph - extraUp;
